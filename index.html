@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Interval Timer</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg-primary: #1a1a2e;
+      --bg-secondary: #16213e;
+      --bg-card: #0f3460;
+      --text-primary: #e94560;
+      --text-secondary: #a0a0a0;
+      --text-light: #ffffff;
+      --accent-work: #e94560;
+      --accent-rest: #22c55e;
+      --accent-paused: #f59e0b;
+      --btn-primary: #e94560;
+      --btn-secondary: #16213e;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-light);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 14px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: 24px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+
+    .phase-label {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      min-height: 28px;
+      transition: color 0.3s ease;
+    }
+
+    .phase-label.work { color: var(--accent-work); }
+    .phase-label.rest { color: var(--accent-rest); }
+    .phase-label.paused { color: var(--accent-paused); }
+    .phase-label.ready { color: var(--text-light); }
+
+    .timer-display {
+      font-size: 88px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      margin: 24px 0;
+      letter-spacing: -2px;
+    }
+
+    .timer-display.work { color: var(--accent-work); }
+    .timer-display.rest { color: var(--accent-rest); }
+    .timer-display.paused { color: var(--accent-paused); }
+    .timer-display.ready { color: var(--text-light); }
+
+    .progress-container {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-secondary);
+      border-radius: 5px;
+      overflow: hidden;
+      margin: 16px 0;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 0.1s linear, background 0.3s ease;
+      width: 0%;
+    }
+
+    .progress-bar.work { background: var(--accent-work); }
+    .progress-bar.rest { background: var(--accent-rest); }
+
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      margin: 20px 0;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin: 24px 0 16px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 16px;
+      padding: 16px 28px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      min-width: 110px;
+      -webkit-appearance: none;
+    }
+
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--btn-primary);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: var(--btn-secondary);
+      color: var(--text-light);
+    }
+
+    .settings {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      font-size: 14px;
+    }
+
+    .setting-label {
+      color: var(--text-secondary);
+    }
+
+    .toggle {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 48px;
+      height: 26px;
+      background: var(--bg-secondary);
+      border-radius: 13px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    .toggle:checked { background: var(--accent-work); }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.3s;
+    }
+
+    .toggle:checked::after { transform: translateX(22px); }
+
+    .info {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .install-hint {
+      display: none;
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .install-hint.show { display: block; }
+
+    /* Keep screen on during workout */
+    @media (prefers-reduced-motion: no-preference) {
+      body.active { }
+    }
+
+    /* Landscape adjustments */
+    @media (max-height: 500px) {
+      .timer-display { font-size: 56px; }
+      .card { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Interval Timer</h1>
+    </div>
+
+    <div class="card">
+      <div id="phase-label" class="phase-label ready">Připraven</div>
+
+      <div id="timer-display" class="timer-display ready">00:00</div>
+
+      <div class="progress-container">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Kolo</div>
+          <div id="round-counter" class="stat-value">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Celkem</div>
+          <div id="total-time" class="stat-value">00:00</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="btn-start" class="btn btn-primary">▶ Start</button>
+        <button id="btn-pause" class="btn btn-secondary" style="display:none;">⏸ Pauza</button>
+        <button id="btn-reset" class="btn btn-secondary">↺ Reset</button>
+      </div>
+
+      <div class="settings">
+        <div class="setting-row">
+          <span class="setting-label">🔊 Zvuková upozornění</span>
+          <input type="checkbox" id="sound-toggle" class="toggle" checked>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">⏱️ Doba práce</span>
+          <span id="work-time-display" style="font-weight:600;">40 s</span>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">😴 Doba pauzy</span>
+          <span id="rest-time-display" style="font-weight:600;">30 s</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="info">
+      🏋️ Práce · 😴 Pauza · 🔁 Opakování
+    </div>
+
+    <div id="install-hint" class="install-hint">
+      💡 Přidejte si tuto aplikaci na plochu: klepněte na ⋮ (menu) → "Přidat na plochu"
+    </div>
+  </div>
+
+  <script>
+    // === Service Worker Registration ===
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    // === Keep Screen On ===
+    let wakeLock = null;
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (e) {}
+    }
+    async function releaseWakeLock() {
+      if (wakeLock) {
+        try { await wakeLock.release(); } catch (e) {}
+        wakeLock = null;
+      }
+    }
+
+    // === Audio Engine ===
+    const AudioEngine = {
+      ctx: null,
+
+      init() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+
+      playTone(freq, duration, type = 'sine', volume = 0.3) {
+        if (!document.getElementById('sound-toggle').checked) return;
+        this.init();
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(volume, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + duration);
+      },
+
+      start() {
+        this.playTone(880, 0.15, 'sine');
+        setTimeout(() => this.playTone(1100, 0.25, 'sine'), 150);
+      },
+
+      end() {
+        this.playTone(600, 0.15, 'sine');
+        setTimeout(() => this.playTone(400, 0.3, 'sine'), 150);
+      },
+
+      countdown() {
+        this.playTone(900, 0.1, 'square', 0.2);
+      },
+
+      finish() {
+        [523, 659, 784, 1047].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 0.3, 'sine', 0.25), i * 200);
+        });
+      }
+    };
+
+    // === Timer Logic ===
+    const WORK_TIME = 40;
+    const REST_TIME = 30;
+
+    let timer = null;
+    let currentTime = 0;
+    let totalElapsed = 0;
+    let isWorkPhase = true;
+    let isRunning = false;
+    let round = 0;
+
+    const els = {
+      display: document.getElementById('timer-display'),
+      phase: document.getElementById('phase-label'),
+      round: document.getElementById('round-counter'),
+      total: document.getElementById('total-time'),
+      progress: document.getElementById('progress-bar'),
+      btnStart: document.getElementById('btn-start'),
+      btnPause: document.getElementById('btn-pause'),
+      btnReset: document.getElementById('btn-reset'),
+      soundToggle: document.getElementById('sound-toggle'),
+      installHint: document.getElementById('install-hint')
+    };
+
+    function formatTime(s) {
+      const m = Math.floor(s / 60).toString().padStart(2, '0');
+      const sec = (s % 60).toString().padStart(2, '0');
+      return m + ':' + sec;
+    }
+
+    function setPhase(type) {
+      els.display.className = 'timer-display ' + type;
+      els.phase.className = 'phase-label ' + type;
+      els.progress.className = 'progress-bar ' + type;
+    }
+
+    function updateDisplay() {
+      els.display.textContent = formatTime(currentTime);
+      els.total.textContent = formatTime(totalElapsed);
+      const total = isWorkPhase ? WORK_TIME : REST_TIME;
+      const pct = total > 0 ? ((total - currentTime) / total) * 100 : 0;
+      els.progress.style.width = pct + '%';
+    }
+
+    function tick() {
+      if (currentTime > 0) {
+        currentTime--;
+        totalElapsed++;
+        if (currentTime <= 3 && currentTime > 0) {
+          AudioEngine.countdown();
+        }
+        updateDisplay();
+      } else {
+        AudioEngine.end();
+        if (isWorkPhase) {
+          isWorkPhase = false;
+          currentTime = REST_TIME;
+          setPhase('rest');
+          els.phase.textContent = '⏸ Pauza (' + REST_TIME + ' s)';
+          els.round.textContent = round;
+        } else {
+          isWorkPhase = true;
+          currentTime = WORK_TIME;
+          round++;
+          setPhase('work');
+          els.phase.textContent = '🏋️ Práce – Kolo ' + round;
+          els.round.textContent = round;
+          AudioEngine.start();
+        }
+        updateDisplay();
+      }
+    }
+
+    function start() {
+      if (!isRunning) {
+        AudioEngine.init();
+        requestWakeLock();
+        if (currentTime === 0 && round === 0 && totalElapsed === 0) {
+          isWorkPhase = true;
+          currentTime = WORK_TIME;
+          round = 1;
+          setPhase('work');
+          els.phase.textContent = '🏋️ Práce – Kolo 1';
+          els.round.textContent = 1;
+          AudioEngine.start();
+          updateDisplay();
+        }
+        isRunning = true;
+        els.btnStart.style.display = 'none';
+        els.btnPause.style.display = 'inline-block';
+        timer = setInterval(tick, 1000);
+      }
+    }
+
+    function pause() {
+      if (isRunning) {
+        isRunning = false;
+        clearInterval(timer);
+        releaseWakeLock();
+        els.btnStart.style.display = 'inline-block';
+        els.btnPause.style.display = 'none';
+        setPhase('paused');
+        els.phase.textContent = '⏸ Pozastaveno';
+      }
+    }
+
+    function reset() {
+      pause();
+      currentTime = 0;
+      totalElapsed = 0;
+      isWorkPhase = true;
+      round = 0;
+      setPhase('ready');
+      els.phase.textContent = 'Připraven';
+      els.round.textContent = 0;
+      updateDisplay();
+      els.progress.style.width = '0%';
+      els.btnStart.style.display = 'inline-block';
+      els.btnPause.style.display = 'none';
+    }
+
+    els.btnStart.addEventListener('click', start);
+    els.btnPause.addEventListener('click', pause);
+    els.btnReset.addEventListener('click', reset);
+
+    // Touch feedback for buttons
+    document.querySelectorAll('.btn').forEach(btn => {
+      btn.addEventListener('touchstart', () => btn.style.transform = 'scale(0.96)');
+      btn.addEventListener('touchend', () => btn.style.transform = '');
+    });
+
+    // Show install hint on mobile
+    if (!window.matchMedia('(display-mode: standalone)').matches && 'standalone' in navigator === false) {
+      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        els.installHint.classList.add('show');
+      }
+    }
+
+    // Handle visibility change (pause when switching apps)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && isRunning) {
+        // Keep running but try to maintain wake lock
+        requestWakeLock();
+      }
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
